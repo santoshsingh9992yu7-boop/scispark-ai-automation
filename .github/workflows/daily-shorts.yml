@@ -7,7 +7,7 @@ on:
     - cron: "0 15 * * *"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   daily-automation:
@@ -30,4 +30,17 @@ jobs:
       - name: Check project configuration
         run: |
           python -m json.tool config/channel.json
-          echo "SciSpark configuration is valid."
+          python -m json.tool data/topics.json
+
+      - name: Generate two SciSpark scripts
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python scripts/generate_script.py
+
+      - name: Save generated scripts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SciSpark-generated-scripts
+          path: output/scripts/
+          if-no-files-found: error
