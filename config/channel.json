@@ -1,0 +1,31 @@
+{
+  "channel_name": "SciSpark",
+  "tagline": "The science behind what shouldn't be possible.",
+  "language": "English",
+  "target_audience": [
+    "USA",
+    "UK",
+    "Canada",
+    "Australia"
+  ],
+  "shorts_per_day": 2,
+  "video_duration_seconds": 30,
+  "video_format": "9:16",
+  "visual_styles": [
+    "2D manga animation",
+    "3D realistic CGI"
+  ],
+  "content_categories": [
+    "Everyday Engineering",
+    "Mind-Blowing Science",
+    "Automotive Technology",
+    "Aviation and Mechanical Engineering",
+    "Future Technology",
+    "Space and Physics",
+    "Robotics and Advanced Materials",
+    "Neuroscience"
+  ],
+  "auto_publish": true,
+  "quality_check_required": true,
+  "budget_limit_inr": 0
+}
