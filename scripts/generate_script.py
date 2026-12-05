@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 TOPICS_FILE = ROOT / "data" / "topics.json"
 OUTPUT_DIR = ROOT / "output" / "scripts"
 
+
 def generate_script(topic):
     api_key = os.environ.get("GEMINI_API_KEY")
 
@@ -16,52 +17,55 @@ def generate_script(topic):
 
     client = genai.Client(api_key=api_key)
 
+    topic_name = topic["topic"]
+    category = topic["category"]
+    visual_style = topic["style"]
+
     prompt = f"""
 You are the science scriptwriter for SciSpark.
 
-Channel tagline:
-"The science behind what shouldn't be possible."
+Tagline: The science behind what shouldn't be possible.
 
 Create one scientifically accurate YouTube Short.
 
-TOPIC: {topic["topic"]}
-CATEGORY: {topic["category"]}
-VISUAL STYLE: {topic["style"]}
+TOPIC: {topic_name}
+CATEGORY: {category}
+VISUAL STYLE: {visual_style}
 
-STRICT REQUIREMENTS:
+REQUIREMENTS:
 - English only.
 - Exactly 30 seconds.
-- Vertical video, 9:16.
+- Vertical 9:16 video.
 - Three scenes: 0-10s, 10-20s, 20-30s.
 - Strong curiosity hook in the first sentence.
-- Simple explanations for a general US audience.
+- Simple explanations for a US audience.
 - No invented scientific claims.
 - Approximately 18-22 spoken words per scene.
-- Give clear visual directions for every scene.
+- Detailed visual directions for every scene.
 - End with a memorable scientific takeaway.
 
-Return ONLY valid JSON in this structure:
+Return ONLY valid JSON in this format:
 
 {{
-  "title": "Short engaging title",
-  "topic": "{topic["topic"]}",
+  "title": "Engaging title",
+  "topic": "{topic_name}",
   "duration_seconds": 30,
   "language": "English",
   "scenes": [
     {{
       "time": "0-10s",
-      "voiceover": "Spoken narration",
-      "visual_prompt": "Detailed animation direction"
+      "voiceover": "Narration",
+      "visual_prompt": "Visual direction"
     }},
     {{
       "time": "10-20s",
-      "voiceover": "Spoken narration",
-      "visual_prompt": "Detailed animation direction"
+      "voiceover": "Narration",
+      "visual_prompt": "Visual direction"
     }},
     {{
       "time": "20-30s",
-      "voiceover": "Spoken narration",
-      "visual_prompt": "Detailed animation direction"
+      "voiceover": "Narration",
+      "visual_prompt": "Visual direction"
     }}
   ],
   "description": "SEO-friendly description",
@@ -71,7 +75,7 @@ Return ONLY valid JSON in this structure:
 """
 
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
         contents=prompt
     )
 
@@ -93,12 +97,14 @@ def main():
     with open(TOPICS_FILE, "r", encoding="utf-8") as file:
         topics_data = json.load(file)
 
-    if not topics_data.get("topics"):
-        raise ValueError("No topics found.")
+    topics = topics_data.get("topics", [])
+
+    if len(topics) < 2:
+        raise ValueError("At least two topics are required.")
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    for topic in topics_data["topics"][:2]:
+    for topic in topics[:2]:
         print("Generating:", topic["topic"])
 
         script = generate_script(topic)
@@ -110,7 +116,7 @@ def main():
 
         print("Saved:", output_file)
 
-    print("Script generation completed.")
+    print("Two SciSpark scripts generated successfully.")
 
 
 if __name__ == "__main__":
