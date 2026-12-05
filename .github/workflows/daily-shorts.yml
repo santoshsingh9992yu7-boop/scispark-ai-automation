@@ -27,7 +27,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Check project configuration
+      - name: Check configuration
         run: |
           python -m json.tool config/channel.json
           python -m json.tool data/topics.json
@@ -38,9 +38,13 @@ jobs:
         run: |
           python scripts/generate_script.py
 
-      - name: Save generated scripts
+      - name: Generate English voiceovers
+        run: |
+          python scripts/generate_voice.py
+
+      - name: Save generated scripts and audio
         uses: actions/upload-artifact@v4
         with:
-          name: SciSpark-generated-scripts
-          path: output/scripts/
+          name: SciSpark-generated-assets
+          path: output/
           if-no-files-found: error
