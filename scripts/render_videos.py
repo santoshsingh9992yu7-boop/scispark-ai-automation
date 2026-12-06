@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 SCRIPT_DIR = ROOT / "output" / "scripts"
 AUDIO_DIR = ROOT / "output" / "audio"
+SUBTITLE_DIR = ROOT / "output" / "subtitles"
 VIDEO_DIR = ROOT / "output" / "videos"
 TEMP_DIR = ROOT / "output" / "render_temp"
 
@@ -16,10 +17,12 @@ WIDTH = 720
 HEIGHT = 1280
 FPS = 15
 SCENE_SECONDS = 10
+TOTAL_SECONDS = 30
 
 BG = (5, 12, 30)
 BLUE = (35, 160, 255)
 WHITE = (245, 248, 255)
+
 
 def font(size, bold=False):
     path = (
@@ -28,6 +31,7 @@ def font(size, bold=False):
     )
     return ImageFont.truetype(path, size)
 
+
 def wrap_text(text, max_chars=27):
     words = str(text).split()
     lines = []
@@ -35,6 +39,7 @@ def wrap_text(text, max_chars=27):
 
     for word in words:
         candidate = f"{current} {word}".strip()
+
         if len(candidate) > max_chars and current:
             lines.append(current)
             current = word
@@ -46,11 +51,12 @@ def wrap_text(text, max_chars=27):
 
     return lines
 
-def make_scene_image(title, voiceover, scene_number, output_path):
+
+def make_scene_image(title, scene_number, output_path):
     image = Image.new("RGB", (WIDTH, HEIGHT), BG)
     draw = ImageDraw.Draw(image)
 
-    # Technical grid
+    # Technical background grid
     for x in range(0, WIDTH, 60):
         draw.line((x, 0, x, HEIGHT), fill=(13, 30, 55), width=1)
 
@@ -64,6 +70,7 @@ def make_scene_image(title, voiceover, scene_number, output_path):
         font=font(38, True),
         fill=WHITE
     )
+
     draw.text(
         (48, 95),
         "THE SCIENCE BEHIND WHAT SHOULDN'T BE POSSIBLE",
@@ -71,7 +78,7 @@ def make_scene_image(title, voiceover, scene_number, output_path):
         fill=BLUE
     )
 
-    # Animated-science graphic base
+    # Animated-science graphic
     cx, cy = WIDTH // 2, 510
 
     for radius in (95, 145, 200):
@@ -88,7 +95,6 @@ def make_scene_image(title, voiceover, scene_number, output_path):
         width=3
     )
 
-    # Orbiting markers
     marker_positions = [
         (cx, cy-200),
         (cx+145, cy),
@@ -102,12 +108,13 @@ def make_scene_image(title, voiceover, scene_number, output_path):
             fill=WHITE
         )
 
-    # Section indicator
+    # Scene indicator
     draw.rounded_rectangle(
-        (45, 790, 220, 845),
+        (45, 790, 250, 845),
         radius=18,
         fill=(15, 65, 110)
     )
+
     draw.text(
         (65, 801),
         f"SCENE 0{scene_number}",
@@ -116,7 +123,8 @@ def make_scene_image(title, voiceover, scene_number, output_path):
     )
 
     # Video title
-    y = 875
+    y = 900
+
     for line in wrap_text(title.upper(), 23)[:3]:
         draw.text(
             (45, y),
@@ -126,29 +134,12 @@ def make_scene_image(title, voiceover, scene_number, output_path):
         )
         y += 45
 
-    # Voiceover caption
-    draw.rounded_rectangle(
-        (35, 1040, WIDTH-35, 1215),
-        radius=22,
-        fill=(12, 27, 52),
-        outline=BLUE,
-        width=2
-    )
+    image.save(output_path)
 
-    y = 1065
-    for line in wrap_text(voiceover, 38)[:4]:
-        draw.text(
-            (55, y),
-            line,
-            font=font(22),
-            fill=WHITE
-        )
-        y += 34
-
-    image.save(output_path, quality=92)
 
 def run(command):
     subprocess.run(command, check=True)
+
 
 def render_one(script_file):
     with open(script_file, "r", encoding="utf-8") as file:
@@ -163,9 +154,17 @@ def render_one(script_file):
         )
 
     audio_file = AUDIO_DIR / f"{script_file.stem}.mp3"
+    subtitle_file = SUBTITLE_DIR / f"{script_file.stem}.srt"
 
     if not audio_file.exists():
-        raise FileNotFoundError(f"Voiceover missing: {audio_file}")
+        raise FileNotFoundError(
+            f"Voiceover missing: {audio_file}"
+        )
+
+    if not subtitle_file.exists():
+        raise FileNotFoundError(
+            f"Subtitle file missing: {subtitle_file}"
+        )
 
     work_dir = TEMP_DIR / script_file.stem
     work_dir.mkdir(parents=True, exist_ok=True)
@@ -173,13 +172,13 @@ def render_one(script_file):
 
     clip_files = []
 
+    # Create three 10-second scene clips
     for index, scene in enumerate(scenes, start=1):
         image_file = work_dir / f"scene_{index}.png"
         clip_file = work_dir / f"clip_{index}.mp4"
 
         make_scene_image(
             title,
-            scene.get("voiceover", ""),
             index,
             image_file
         )
@@ -201,6 +200,7 @@ def render_one(script_file):
 
         clip_files.append(clip_file)
 
+    # Join the three scene clips
     concat_file = work_dir / "clips.txt"
 
     with open(concat_file, "w", encoding="utf-8") as file:
@@ -219,15 +219,37 @@ def render_one(script_file):
         str(silent_video)
     ])
 
+    # Use a relative subtitle path for FFmpeg
+    subtitle_relative = subtitle_file.relative_to(ROOT).as_posix()
+
+    subtitle_filter = (
+        f"subtitles=filename='{subtitle_relative}':"
+        "force_style='FontName=DejaVu Sans,"
+        "FontSize=18,"
+        "Bold=1,"
+        "PrimaryColour=&H00FFFFFF,"
+        "OutlineColour=&H00000000,"
+        "BorderStyle=1,"
+        "Outline=2,"
+        "Shadow=1,"
+        "Alignment=2,"
+        "MarginV=100'"
+    )
+
+    # Add voiceover and permanently burn subtitles
     run([
         "ffmpeg", "-y",
         "-i", str(silent_video),
         "-i", str(audio_file),
+        "-vf", subtitle_filter,
         "-map", "0:v:0",
         "-map", "1:a:0",
         "-af", "apad",
-        "-t", "30",
-        "-c:v", "copy",
+        "-t", str(TOTAL_SECONDS),
+        "-c:v", "libx264",
+        "-preset", "ultrafast",
+        "-crf", "23",
+        "-pix_fmt", "yuv420p",
         "-c:a", "aac",
         "-b:a", "128k",
         "-movflags", "+faststart",
@@ -237,16 +259,20 @@ def render_one(script_file):
 
     print("Rendered video:", output_file)
 
+
 def main():
     scripts = sorted(SCRIPT_DIR.glob("short_*.json"))
 
     if len(scripts) < 2:
-        raise RuntimeError("Two generated scripts are required.")
+        raise RuntimeError(
+            "Two generated scripts are required."
+        )
 
     for script_file in scripts[:2]:
         render_one(script_file)
 
     print("SciSpark video rendering completed.")
+
 
 if __name__ == "__main__":
     main()
