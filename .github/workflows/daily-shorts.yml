@@ -65,6 +65,11 @@ jobs:
         run: |
           python scripts/render_video.py
 
+      # Verify both rendered videos
+      - name: Check video quality
+        run: |
+          python scripts/quality_check.py
+
 
       # Step 8: Save generated assets
       - name: Save generated scripts, audio and subtitles
