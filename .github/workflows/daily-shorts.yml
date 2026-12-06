@@ -69,7 +69,12 @@ jobs:
       - name: Check video quality
         run: |
           python scripts/quality_check.py
+          
 
+      # Prepare YouTube upload metadata
+      - name: Prepare YouTube upload packages
+        run: |
+          python scripts/prepare_upload.py
 
       # Step 8: Save generated assets
       - name: Save generated scripts, audio and subtitles
