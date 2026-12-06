@@ -14,37 +14,47 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # Step 1: Download project files
       - name: Get project files
         uses: actions/checkout@v5
 
-
+      # Step 2: Set up Python
       - name: Set up Python
         uses: actions/setup-python@v6
-
         with:
           python-version: "3.11"
 
+      # Step 3: Install dependencies
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      # Step 4: Check configuration files
       - name: Check configuration
         run: |
           python -m json.tool config/channel.json
           python -m json.tool data/topics.json
 
+      # Step 5: Generate two SciSpark scripts
       - name: Generate two SciSpark scripts
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           python scripts/generate_script.py
 
+      # Step 6: Generate English voiceovers
       - name: Generate English voiceovers
         run: |
           python scripts/generate_voice.py
 
-      - name: Save generated scripts and audio
+      # Step 7: Generate English subtitles
+      - name: Generate English subtitles
+        run: |
+          python scripts/generate_subtitles.py
+
+      # Step 8: Save generated assets
+      - name: Save generated scripts, audio and subtitles
         uses: actions/upload-artifact@v6
         with:
           name: SciSpark-generated-assets
