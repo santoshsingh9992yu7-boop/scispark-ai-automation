@@ -15,10 +15,12 @@ jobs:
 
     steps:
       - name: Get project files
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
+
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
+
         with:
           python-version: "3.11"
 
@@ -43,7 +45,7 @@ jobs:
           python scripts/generate_voice.py
 
       - name: Save generated scripts and audio
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: SciSpark-generated-assets
           path: output/
