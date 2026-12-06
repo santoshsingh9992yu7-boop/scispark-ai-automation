@@ -76,6 +76,11 @@ jobs:
         run: |
           python scripts/prepare_upload.py
 
+      # Generate two SciSpark thumbnails
+      - name: Generate SciSpark thumbnails
+        run: |
+          python scripts/generate_thumbnail.py
+
       # Step 8: Save generated assets
       - name: Save generated scripts, audio and subtitles
         uses: actions/upload-artifact@v6
