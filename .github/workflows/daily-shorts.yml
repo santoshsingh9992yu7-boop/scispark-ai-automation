@@ -59,6 +59,12 @@ jobs:
       - name: Generate English subtitles
         run: |
           python scripts/generate_subtitles.py
+          
+      # Render two vertical SciSpark videos
+      - name: Render SciSpark videos
+        run: |
+          python scripts/render_video.py
+
 
       # Step 8: Save generated assets
       - name: Save generated scripts, audio and subtitles
